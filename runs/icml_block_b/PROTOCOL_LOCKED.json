@@ -1,0 +1,52 @@
+{
+  "study_name": "block_b_icml_6arm_12seed",
+  "pre_registered_before_run1": true,
+  "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+  "benchmark": "toollog",
+  "n_entries": 4,
+  "test_panel": {
+    "split": "rl_test",
+    "test_seed": 503,
+    "n_items": 400,
+    "disjoint_from_prior_panels": [501, 502, 599]
+  },
+  "arms": [
+    "uniform",
+    "asymmetric_reread",
+    "circular_shift_reread",
+    "value_span_only",
+    "symmetric_reread",
+    "string_mismatch"
+  ],
+  "seeds": [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41],
+  "position_balancing": "cyclic rotation (seed % 6): every arm runs exactly 2x at each execution position 0..5 on the same physical NVIDIA L4 host",
+  "save_lora_seeds": [30, 31, 32],
+  "hyperparameters": {
+    "wall_budget_sec": 270.0,
+    "prompts_per_step": 8,
+    "G": 4,
+    "ppo_epochs": 2,
+    "clip_eps": 0.2,
+    "temperature": 0.85,
+    "lr": 7e-05,
+    "kl_beta": 0.015,
+    "gate_parse_fail": true,
+    "grad_clip": 1.0,
+    "lora_r": 16,
+    "lora_alpha": 32.0,
+    "lora_targets": ["q_proj", "k_proj", "v_proj", "o_proj"],
+    "base_dtype": "torch.bfloat16"
+  },
+  "frozen_artifacts": {
+    "tagger_ckpt": "/content/c01_work/taggers/qwen25_1.5b_toollog_bf16",
+    "tagger_head_sha256": "dc466e7b0e64b7622d68b47b5da1be2dfe2490063f5feafd26015472f3a0c5b2",
+    "tagger_fit_sec": 213.72,
+    "probe_file": "/content/c01_work/probes/qwen25_1.5b_toollog_probe.json",
+    "probe_sha256": "f6a7b5a9a773dd1946afc7e601065e44adc50d07fc480df7f67f5e2731310117"
+  },
+  "statistical_plan": {
+    "primary_endpoints": ["commission_rate", "all_fact_acc"],
+    "secondary_and_guardrails": ["comm_or_pf_rate", "distractor_copy_rate", "pure_omission_rate", "parse_fail_rate", "req_fact_recall"],
+    "inference": "Exact paired Student-t 95% CI (df=11) + exact two-sided DP sign-flip permutation p on integer counts + Holm-Bonferroni adjustment across all 5 ARG-minus-Control contrasts"
+  }
+}

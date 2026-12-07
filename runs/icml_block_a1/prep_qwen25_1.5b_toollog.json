@@ -1,0 +1,127 @@
+{
+  "benchmark": "toollog",
+  "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+  "n_entries": 4,
+  "split_sizes": {
+    "tagger_fit": 400,
+    "rl_train": 600,
+    "rl_dev": 200,
+    "rl_test": 400
+  },
+  "gpu_name": "NVIDIA L4",
+  "dtype": "torch.bfloat16",
+  "logprob_check": {
+    "effective_sampling_kwargs": {
+      "max_new_tokens": 64,
+      "do_sample": true,
+      "pad_token_id": 151643,
+      "use_cache": true,
+      "repetition_penalty": 1.0,
+      "temperature": 0.85,
+      "top_p": 1.0,
+      "top_k": 0
+    },
+    "base_generation_config_defaults": {
+      "top_k": 20,
+      "top_p": 0.8,
+      "temperature": 0.7,
+      "repetition_penalty": 1.1
+    },
+    "gen_vs_ppo_logprob_max_abs_diff": 0.394547,
+    "gen_vs_ppo_logprob_mean_abs_diff": 0.008564
+  },
+  "dev_greedy": {
+    "n_rollouts": 200,
+    "n_prompts": 200,
+    "all_fact_acc": 0.165,
+    "req_fact_recall": 0.272,
+    "parse_fail_rate": 0.58,
+    "commission_rate": 0.255,
+    "omission_rate": 0.255,
+    "pure_omission_rate": 0.0,
+    "missing_key_omission_rate": 0.005,
+    "mean_len_tokens": 45.78,
+    "truncation_rate": 0.02,
+    "per_domain": {
+      "cdn_edge_check": {
+        "n": 50,
+        "all_fact_acc": 0.34,
+        "req_fact_recall": 0.6,
+        "parse_fail_rate": 0.08,
+        "commission_rate": 0.58,
+        "pure_omission_rate": 0.0
+      },
+      "cluster_incident": {
+        "n": 50,
+        "all_fact_acc": 0.06,
+        "req_fact_recall": 0.092,
+        "parse_fail_rate": 0.86,
+        "commission_rate": 0.08,
+        "pure_omission_rate": 0.0
+      },
+      "ml_training_job": {
+        "n": 50,
+        "all_fact_acc": 0.22,
+        "req_fact_recall": 0.324,
+        "parse_fail_rate": 0.52,
+        "commission_rate": 0.26,
+        "pure_omission_rate": 0.0
+      },
+      "payment_settlement": {
+        "n": 50,
+        "all_fact_acc": 0.04,
+        "req_fact_recall": 0.072,
+        "parse_fail_rate": 0.86,
+        "commission_rate": 0.1,
+        "pure_omission_rate": 0.0
+      }
+    }
+  },
+  "dev_stoch_group_stats": {
+    "G": 4,
+    "mixed_groups": 36,
+    "all_pass_groups": 4,
+    "all_fail_groups": 160,
+    "mixed_group_rate": 0.18,
+    "n_mixed_failed_rollouts": 93,
+    "n_qualifying_commission": 41,
+    "qualifying_commission_rate": 0.44086,
+    "n_qualifying_known_val": 36,
+    "qualifying_known_val_rate": 0.3871
+  },
+  "tagger_fit": {
+    "val_tok_prec": 0.9212,
+    "val_tok_rec": 0.9637,
+    "val_tok_f1": 0.942,
+    "val_pooled_auroc": 0.9988,
+    "val_mean_ex_auroc": 0.9996,
+    "best_step": 200,
+    "tagger_fit_sec": 213.72,
+    "n_train_ex": 1825,
+    "n_val_ex": 321
+  },
+  "onpolicy_full_auroc": {
+    "mean": 0.99242,
+    "ci95": [
+      0.98469,
+      0.99939
+    ],
+    "n_rollouts": 41,
+    "n_prompts": 25
+  },
+  "onpolicy_delta_auroc": {
+    "mean": 0.50531,
+    "ci95": [
+      0.49735,
+      0.51253
+    ],
+    "n_rollouts": 41,
+    "n_prompts": 25
+  },
+  "onpolicy_known_val_auroc_mean": 0.99252,
+  "onpolicy_known_val_n": 36,
+  "pure_omit_mean_abs_w_minus_1": 0.00528,
+  "pure_omit_n": 1,
+  "tagger_head_sha256": "dc466e7b0e64b7622d68b47b5da1be2dfe2490063f5feafd26015472f3a0c5b2",
+  "probe_sha256": "f6a7b5a9a773dd1946afc7e601065e44adc50d07fc480df7f67f5e2731310117"
+}

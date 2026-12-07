@@ -1,0 +1,55 @@
+{
+  "study": "stage1_ext_prospective_24seed_3arm",
+  "locked_before_execution": true,
+  "rationale": "Prospective 24-seed 3-arm replication and attribution study separating learned semantic localization (Asymmetric-Reread) from non-uniform weight variance (Circular-Shift-Reread) and Uniform Dr.GRPO, strictly disjoint from sealed Stage 1a seeds 0..5.",
+  "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+  "frozen_tagger": "qwen25_1.5b_n4_6field (offline fit 508.75s, strictly on tagger_fit split)",
+  "arms": ["uniform", "asymmetric_reread", "circular_shift_reread"],
+  "seeds": [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29],
+  "n_seeds": 24,
+  "total_runs": 72,
+  "arm_order_balancing": "All 6 permutations of the 3 arms assigned via BALANCED_PERMS[seed % 6], occurring exactly 4 times each; all 3 arms of each seed run on the same physical GPU VM in fresh isolated Python subprocesses.",
+  "train_split": {"split": "rl_train", "seed": 201, "n_items": 600, "n_entries": 4},
+  "test_panel": {"split": "rl_test", "seed": 502, "n_items": 400, "n_entries": 4, "eval_mode": "final_only_greedy"},
+  "hyperparameters": {
+    "wall_budget_sec": 420.0,
+    "lr": 5e-5,
+    "G": 4,
+    "prompts_per_step": 4,
+    "max_new_tokens": 128,
+    "ppo_epochs": 2,
+    "clip_eps": 0.2,
+    "temperature": 0.85,
+    "top_p": 1.0,
+    "top_k": 0,
+    "repetition_penalty": 1.0,
+    "lora_r": 16,
+    "lora_alpha": 32.0,
+    "lora_targets": ["q_proj", "k_proj", "v_proj", "o_proj"],
+    "activation_checkpointing": "single-init use_reentrant=False (emb_hooks == [0, 1, 1])"
+  },
+  "inference_protocol": {
+    "no_mid_run_peeking": true,
+    "no_pooling_with_stage1a_seeds_0_to_5": true,
+    "paired_t_ci": "Exact two-sided 95% Student-t CI with df=23 (t_crit = scipy.stats.t.ppf(0.975, 23) = 2.068658)",
+    "sign_flip_test": "Exact two-sided paired sign-flip permutation test via dynamic programming on integer correct-answer counts (N=400) and required-fact counts (N=2000)",
+    "primary_attribution_contrast": "asymmetric_reread - circular_shift_reread (complete-answer accuracy)",
+    "replication_contrast": "asymmetric_reread - uniform (complete-answer accuracy and required-fact recall)",
+    "equivalence_bound_pp": 2.0
+  },
+  "decision_rules": {
+    "FULL_CLAIM_SUPPORTED": "Asym-Circ 95% LCB > 0 pp AND Asym-Unif mean >= +3.0 pp AND Asym-Unif 95% LCB > 0 pp AND Asym-Unif recall 95% LCB > -1.0 pp",
+    "NONUNIFORM_WEIGHTING_EQUIVALENT": "Asym-Unif 95% LCB > 0 pp AND Circ-Unif 95% LCB > 0 pp AND Asym-Circ 95% CI strictly inside [-2.0, +2.0] pp",
+    "LOCALIZATION_ONLY_SUBTHRESHOLD": "Asym-Circ 95% LCB > 0 pp without meeting full replication criteria",
+    "NULL_OR_NEGATIVE": "Asym-Unif 95% UCB < +3.0 pp AND Asym-Circ 95% LCB <= 0 pp (and equivalence not met)",
+    "INCONCLUSIVE": "Otherwise"
+  },
+  "mechanistic_diagnostics": [
+    "shared_probe_kl (64 frozen rl_train rollouts at step 0, after active step 1, midpoint, final)",
+    "step1_diag (matched-rollout pre-clip grad norm ep1/ep2 across all 3 arms)",
+    "mean_grad_norm_pre_clip_ep1/ep2, max_grad_norm_pre_clip, frac_grad_clipped",
+    "rollout_steps, active_steps, actual_opt_steps",
+    "mean_weight_std_neg (verifies Asym == Circ empirical weight spread)",
+    "emb_hooks_before_init_end ([0, 1, 1] invariant)"
+  ]
+}
