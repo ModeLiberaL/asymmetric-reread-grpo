@@ -124,8 +124,8 @@ def cmd_prep(args: argparse.Namespace) -> None:
     base_model = AutoModelForCausalLM.from_pretrained(args.model_id, dtype=base_dtype).to(device)
     base_model.eval()
     eval_bs = 32 if (device.type == "cuda" and torch.cuda.get_device_properties(device).total_memory > 20e9) else 16
-    if "3B" in args.model_id or "4B" in args.model_id:
-        eval_bs = min(eval_bs, 16)
+    if any(x in args.model_id for x in ("3B", "4B", "7B", "8B")):
+        eval_bs = min(eval_bs, 8 if ("7B" in args.model_id or "8B" in args.model_id) else 16)
 
     lp_check = verify_onpolicy_logprobs_match(
         base_model, tok, bm["rl_dev"][:4], is_qwen3=args.is_qwen3, temperature=0.85, max_new_tokens=64
@@ -133,6 +133,10 @@ def cmd_prep(args: argparse.Namespace) -> None:
     dev_greedy = evaluate_policy(
         base_model, tok, bm["rl_dev"], is_qwen3=args.is_qwen3, max_new_tokens=max_new,
         batch_size=eval_bs, do_sample=False, n_samples=1, seed=1001, verify_fn=verify_fn,
+    )
+    test_greedy = evaluate_policy(
+        base_model, tok, bm["rl_test"], is_qwen3=args.is_qwen3, max_new_tokens=max_new,
+        batch_size=eval_bs, do_sample=False, n_samples=1, seed=1002, verify_fn=verify_fn,
     )
     dev_stoch = evaluate_policy(
         base_model, tok, bm["rl_dev"], is_qwen3=args.is_qwen3, max_new_tokens=max_new,
@@ -178,12 +182,14 @@ def cmd_prep(args: argparse.Namespace) -> None:
         random.Random(77).shuffle(all_ex)
         n_val = max(60, int(0.15 * len(all_ex)))
         val_ex, tr_ex = all_ex[:n_val], all_ex[n_val:]
-        tag_backbone = AutoModelForCausalLM.from_pretrained(args.model_id, dtype=base_dtype).to(device)
+        tagger_model_id = args.tagger_model if getattr(args, "tagger_model", "") else args.model_id
+        tag_backbone = AutoModelForCausalLM.from_pretrained(tagger_model_id, dtype=base_dtype).to(device)
         tagger = FrozenRereadTagger(tag_backbone, tok, device)
         fit_metrics = tagger.fit_and_freeze(
             tr_ex, val_ex, is_qwen3=args.is_qwen3, steps=args.tagger_steps,
             batch_size=8, lr=3e-4, pos_weight=3.0, seed=77, verify_fn=verify_fn,
         )
+        fit_metrics["tagger_model_id"] = tagger_model_id
         tagger.save_checkpoint(tagger_dir)
 
     # 3. Evaluate on-policy mixed-failed AUROC & Delta-AUROC on rl_dev
@@ -222,6 +228,7 @@ def cmd_prep(args: argparse.Namespace) -> None:
         "dtype": str(base_dtype),
         "logprob_check": lp_check,
         "dev_greedy": {k: v for k, v in dev_greedy.items() if not k.startswith("_")},
+        "test_greedy": {k: v for k, v in test_greedy.items() if not k.startswith("_")},
         "dev_stoch_group_stats": dev_stoch.get("group_stats", {}),
         "tagger_fit": fit_metrics,
         "onpolicy_full_auroc": prompt_clustered_bootstrap_ci(p_by_prompt_raw),
@@ -264,7 +271,7 @@ def cmd_run(args: argparse.Namespace) -> None:
 
     tagger = None
     tagger_head_sha = None
-    if args.arm in {"asymmetric_reread", "circular_shift_reread", "symmetric_reread"}:
+    if args.arm in {"asymmetric_reread", "circular_shift_reread", "symmetric_reread", "reread_shaping", "reread_shaping_bounded"}:
         ckpt_dir = Path(args.tagger_ckpt)
         tagger = load_frozen_tagger(ckpt_dir, tok, device, base_dtype)
         tagger_head_sha = sha256_file(ckpt_dir / "head.pt")
@@ -272,10 +279,11 @@ def cmd_run(args: argparse.Namespace) -> None:
     policy_model = AutoModelForCausalLM.from_pretrained(args.model_id, dtype=base_dtype).to(device)
     lora_mods = attach_lora(policy_model, r=16, alpha=32.0)
 
+    is_7b_plus = any(x in args.model_id for x in ("7B", "8B"))
     is_big_model = any(x in args.model_id for x in ("3B", "4B", "7B", "8B"))
     is_l4_plus = (vram_gb >= 20.0)
-    eval_bs = 32 if (is_l4_plus and not is_big_model and args.benchmark != "real_fc") else 16
-    mb_lp = args.micro_batch_lp if args.micro_batch_lp > 0 else (2 if (is_big_model or args.benchmark == "real_fc" or not is_l4_plus) else 4)
+    eval_bs = 8 if is_7b_plus else (32 if (is_l4_plus and not is_big_model and args.benchmark != "real_fc") else 16)
+    mb_lp = args.micro_batch_lp if args.micro_batch_lp > 0 else (1 if is_7b_plus else (2 if (is_big_model or args.benchmark == "real_fc" or not is_l4_plus) else 4))
     mb_tag = args.micro_batch_tag if args.micro_batch_tag > 0 else (4 if (is_big_model or args.benchmark == "real_fc" or not is_l4_plus) else 8)
 
     t_run = time.perf_counter()
@@ -399,6 +407,7 @@ def main() -> None:
     p_prep.add_argument("--probe-file", required=True)
     p_prep.add_argument("--out-report", required=True)
     p_prep.add_argument("--tagger-steps", type=int, default=200)
+    p_prep.add_argument("--tagger-model", default="")
     p_prep.add_argument("--force-refit", action="store_true")
 
     p_run = sub.add_parser("run")
@@ -415,6 +424,7 @@ def main() -> None:
     p_run.add_argument("--arm", required=True, choices=[
         "uniform", "asymmetric_reread", "circular_shift_reread",
         "value_span_only", "symmetric_reread", "string_mismatch",
+        "surprisal_reweight", "reread_shaping", "reread_shaping_bounded",
     ])
     p_run.add_argument("--seed", type=int, required=True)
     p_run.add_argument("--arm-pos", type=int, default=0)

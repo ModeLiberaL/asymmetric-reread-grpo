@@ -1,6 +1,6 @@
 {
   "benchmark": "toollog",
-  "out_dir": "c:\\Users\\26098\\Desktop\\强化学习\\posttraining-rl-ideas-20261205\\runs\\icml_block_c_qwen3b",
+  "out_dir": "runs/icml_block_c_qwen3b",
   "n_seeds": 8,
   "seeds": [
     50,

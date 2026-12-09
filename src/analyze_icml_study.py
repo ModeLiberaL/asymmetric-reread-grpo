@@ -142,7 +142,7 @@ def main() -> None:
             "mean_actual_opt_steps": round(float(np.mean([t["actual_opt_steps"] for t in trains])), 2),
             "mean_active_wall_sec": round(float(np.mean([t["active_wall_sec"] for t in trains])), 2),
             "mean_tagger_overhead_pct": round(float(np.mean([t["tagger_overhead_pct"] for t in trains])), 2),
-            "amortized_offline_tagger_sec_per_run": round(args.tagger_fit_sec / len(args.seeds), 2) if a in {"asymmetric_reread", "circular_shift_reread", "symmetric_reread"} else 0.0,
+            "amortized_offline_tagger_sec_per_run": round(args.tagger_fit_sec / len(args.seeds), 2) if a in {"asymmetric_reread", "circular_shift_reread", "symmetric_reread", "reread_shaping", "reread_shaping_bounded"} else 0.0,
             "mean_peak_vram_gb": round(float(np.mean([t["peak_vram_gb"] for t in trains])), 3),
             "mean_weight_std_neg": round(float(np.mean([t["mean_weight_std_neg"] for t in trains])), 5),
             "mean_grad_norm_ep1": round(float(np.mean([t["mean_grad_norm_pre_clip_ep1"] for t in trains])), 5),

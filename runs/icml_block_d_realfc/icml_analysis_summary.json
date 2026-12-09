@@ -1,6 +1,6 @@
 {
   "benchmark": "real_fc",
-  "out_dir": "c:\\Users\\26098\\Desktop\\强化学习\\posttraining-rl-ideas-20261205\\runs\\icml_block_d_realfc",
+  "out_dir": "runs/icml_block_d_realfc",
   "n_seeds": 8,
   "seeds": [
     60,

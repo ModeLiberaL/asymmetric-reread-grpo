@@ -10,4 +10,5 @@ Thumbs.db
 *.safetensors
 *.bin
 paper/
+paper_icml/
 figures/

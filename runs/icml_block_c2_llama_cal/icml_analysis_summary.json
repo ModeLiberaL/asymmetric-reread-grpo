@@ -1,0 +1,260 @@
+{
+  "benchmark": "toollog",
+  "out_dir": "runs/icml_block_c2_llama_cal",
+  "n_seeds": 8,
+  "seeds": [
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57
+  ],
+  "arms": [
+    "uniform",
+    "asymmetric_reread"
+  ],
+  "integrity": {
+    "total_runs": 16,
+    "total_predictions_reverified": 6400,
+    "reverification_mismatches": 0,
+    "hook_anomalies": []
+  },
+  "arm_summary": {
+    "uniform": {
+      "n_seeds": 8,
+      "all_fact_acc_pct_mean": 71.1875,
+      "all_fact_acc_pct_std": 3.6394,
+      "all_fact_acc_pct_median": 71.625,
+      "req_fact_recall_pct_mean": 84.0688,
+      "commission_pct_mean": 25.4062,
+      "comm_or_pf_pct_mean": 28.8125,
+      "pure_omission_pct_mean": 0.0,
+      "parse_fail_pct_mean": 3.4062,
+      "distractor_copy_pct_mean": 20.1562,
+      "mean_len_tokens": 33.65,
+      "truncation_pct_mean": 0.0,
+      "mean_rollout_steps": 20.5,
+      "mean_actual_opt_steps": 39.5,
+      "mean_active_wall_sec": 274.84,
+      "mean_tagger_overhead_pct": 0.0,
+      "amortized_offline_tagger_sec_per_run": 0.0,
+      "mean_peak_vram_gb": 8.383,
+      "mean_weight_std_neg": 0.0,
+      "mean_grad_norm_ep1": 0.05159,
+      "mean_approx_kl_ep2": 0.002245,
+      "mean_ref_kl_train": 0.054405,
+      "mean_probe_final_kl_k3": 0.187757,
+      "n_domain_collapses_lt50": 0,
+      "per_domain_acc_pct": {
+        "freight_dispatch": 73.5,
+        "genomics_queue": 70.75,
+        "grid_substation": 70.25,
+        "sat_downlink": 70.25
+      },
+      "per_seed_acc_pct": {
+        "50": 74.0,
+        "51": 74.25,
+        "52": 67.0,
+        "53": 76.0,
+        "54": 69.75,
+        "55": 67.75,
+        "56": 67.25,
+        "57": 73.5
+      }
+    },
+    "asymmetric_reread": {
+      "n_seeds": 8,
+      "all_fact_acc_pct_mean": 71.5625,
+      "all_fact_acc_pct_std": 6.2303,
+      "all_fact_acc_pct_median": 72.625,
+      "req_fact_recall_pct_mean": 85.4938,
+      "commission_pct_mean": 24.75,
+      "comm_or_pf_pct_mean": 28.3438,
+      "pure_omission_pct_mean": 0.0938,
+      "parse_fail_pct_mean": 3.5937,
+      "distractor_copy_pct_mean": 17.1875,
+      "mean_len_tokens": 33.41,
+      "truncation_pct_mean": 0.0625,
+      "mean_rollout_steps": 20.88,
+      "mean_actual_opt_steps": 40.0,
+      "mean_active_wall_sec": 276.86,
+      "mean_tagger_overhead_pct": 2.32,
+      "amortized_offline_tagger_sec_per_run": 65.24,
+      "mean_peak_vram_gb": 14.368,
+      "mean_weight_std_neg": 0.30489,
+      "mean_grad_norm_ep1": 0.07472,
+      "mean_approx_kl_ep2": 0.003342,
+      "mean_ref_kl_train": 0.06576,
+      "mean_probe_final_kl_k3": 0.221569,
+      "n_domain_collapses_lt50": 1,
+      "per_domain_acc_pct": {
+        "freight_dispatch": 68.0,
+        "genomics_queue": 73.125,
+        "grid_substation": 68.5,
+        "sat_downlink": 76.625
+      },
+      "per_seed_acc_pct": {
+        "50": 65.25,
+        "51": 79.75,
+        "52": 72.0,
+        "53": 61.5,
+        "54": 75.5,
+        "55": 77.25,
+        "56": 68.0,
+        "57": 73.25
+      }
+    }
+  },
+  "contrasts": {
+    "asymmetric_reread_minus_uniform": {
+      "acc_paired_t_pp": {
+        "mean": 0.375,
+        "std": 8.149277,
+        "se": 2.881204,
+        "df": 7,
+        "t_crit": 2.364624,
+        "ci95": [
+          -6.437966,
+          7.187966
+        ],
+        "sign_p": 0.875,
+        "sign_p_method": "exact_dp_int",
+        "pos_zero_neg": [
+          5,
+          0,
+          3
+        ],
+        "n": 8
+      },
+      "acc_doc_bootstrap_ci95_pp": [
+        -1.15625,
+        1.84375
+      ],
+      "commission_paired_t_pp": {
+        "mean": -0.65625,
+        "std": 7.655457,
+        "se": 2.706613,
+        "df": 7,
+        "t_crit": 2.364624,
+        "ci95": [
+          -7.056372,
+          5.743872
+        ],
+        "sign_p": 0.8125,
+        "sign_p_method": "exact_dp_int",
+        "pos_zero_neg": [
+          3,
+          0,
+          5
+        ],
+        "n": 8
+      },
+      "comm_or_pf_paired_t_pp": {
+        "mean": -0.46875,
+        "std": 7.979256,
+        "se": 2.821093,
+        "df": 7,
+        "t_crit": 2.364624,
+        "ci95": [
+          -7.139575,
+          6.202075
+        ],
+        "sign_p": 0.859375,
+        "sign_p_method": "exact_dp_int",
+        "pos_zero_neg": [
+          3,
+          0,
+          5
+        ],
+        "n": 8
+      },
+      "pure_omission_paired_t_pp": {
+        "mean": 0.09375,
+        "std": 0.186006,
+        "se": 0.065763,
+        "df": 7,
+        "t_crit": 2.364624,
+        "ci95": [
+          -0.061755,
+          0.249255
+        ],
+        "sign_p": 0.5,
+        "sign_p_method": "exact_dp_int",
+        "pos_zero_neg": [
+          2,
+          6,
+          0
+        ],
+        "n": 8
+      },
+      "parse_fail_paired_t_pp": {
+        "mean": 0.1875,
+        "std": 2.627975,
+        "se": 0.929129,
+        "df": 7,
+        "t_crit": 2.364624,
+        "ci95": [
+          -2.009542,
+          2.384542
+        ],
+        "sign_p": 0.625,
+        "sign_p_method": "exact_dp_int",
+        "pos_zero_neg": [
+          4,
+          3,
+          1
+        ],
+        "n": 8
+      },
+      "recall_paired_t_pp": {
+        "mean": 1.425,
+        "std": 4.577663,
+        "se": 1.618448,
+        "df": 7,
+        "t_crit": 2.364624,
+        "ci95": [
+          -2.402022,
+          5.252022
+        ],
+        "sign_p": 0.4375,
+        "sign_p_method": "exact_enum",
+        "pos_zero_neg": [
+          5,
+          0,
+          3
+        ],
+        "n": 8
+      },
+      "distractor_copy_paired_t_pp": {
+        "mean": -2.96875,
+        "std": 4.890657,
+        "se": 1.729108,
+        "df": 7,
+        "t_crit": 2.364624,
+        "ci95": [
+          -7.057442,
+          1.119942
+        ],
+        "sign_p": 0.1328125,
+        "sign_p_method": "exact_dp_int",
+        "pos_zero_neg": [
+          2,
+          0,
+          6
+        ],
+        "n": 8
+      }
+    }
+  },
+  "holm_adjusted_sign_p": {
+    "all_fact_acc": {
+      "asymmetric_reread_minus_uniform": 0.875
+    },
+    "commission": {
+      "asymmetric_reread_minus_uniform": 0.8125
+    }
+  }
+}

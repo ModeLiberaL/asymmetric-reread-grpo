@@ -1235,9 +1235,12 @@ def train_drgrpo_arm(
         "value_span_only",
         "symmetric_reread",
         "string_mismatch",
+        "surprisal_reweight",
+        "reread_shaping",
+        "reread_shaping_bounded",
     }
     assert arm_name in valid_arms, f"Invalid arm: {arm_name}"
-    if arm_name in {"asymmetric_reread", "circular_shift_reread", "symmetric_reread"}:
+    if arm_name in {"asymmetric_reread", "circular_shift_reread", "symmetric_reread", "reread_shaping", "reread_shaping_bounded"}:
         assert tagger is not None and tagger.frozen, f"Arm {arm_name} requires a frozen tagger!"
 
     device = next(model.parameters()).device
@@ -1409,6 +1412,38 @@ def train_drgrpo_arm(
             total_gen_tokens += len(c_ids)
         r_hist.append(float(np.mean(rewards)))
 
+        def _is_pf_gated(idx_rollout: int) -> bool:
+            return bool(gate_parse_fail and vers_list[idx_rollout].get("parse_fail", False))
+
+        # Optional sequence-level reward shaping arm using the same frozen reread tagger
+        # (charges full tagger wall-clock time; keeps token weights strictly uniform w_it == 1)
+        shaped_rewards = list(rewards)
+        if arm_name in {"reread_shaping", "reread_shaping_bounded"}:
+            to_shape = [i for i in range(len(rewards)) if rewards[i] < 0.5 and not _is_pf_gated(i)]
+            for i in range(len(rewards)):
+                if rewards[i] < 0.5 and _is_pf_gated(i):
+                    n_parse_fail_gated += 1
+            if to_shape:
+                if torch.cuda.is_available():
+                    torch.cuda.synchronize()
+                t_tag0 = time.perf_counter()
+                p_list = tagger.score_batch(
+                    [pid_cache[exp_idxs[i]] for i in to_shape],
+                    [comp_ids_list[i] for i in to_shape],
+                    micro_batch=micro_batch_tag,
+                )
+                for i, p_t in zip(to_shape, p_list):
+                    p_mean = float(p_t.mean().item())
+                    if arm_name == "reread_shaping":
+                        shaped_rewards[i] = float(rewards[i]) - p_mean
+                    else:
+                        # Strictly order-preserving bounded shaping: r_pass=1.0 > r_valid_fail=0.5*(1-p_mean) >= r_pf=0.0
+                        shaped_rewards[i] = 0.5 * (1.0 - p_mean)
+                if torch.cuda.is_available():
+                    torch.cuda.synchronize()
+                tagger_time_sec += time.perf_counter() - t_tag0
+                total_tagged_rollouts += len(to_shape)
+
         advs: list[float] = []
         active_indices: list[int] = []
         for b in range(prompts_per_step):
@@ -1417,8 +1452,10 @@ def train_drgrpo_arm(
             mean_r = sum(grp_r) / float(G)
             if 0.0 < mean_r < 1.0:
                 mixed_groups += 1
+            grp_sr = shaped_rewards[b * G : (b + 1) * G]
+            mean_sr = sum(grp_sr) / float(G)
             for k in range(G):
-                a_i = grp_r[k] - mean_r
+                a_i = grp_sr[k] - mean_sr
                 advs.append(a_i)
                 if abs(a_i) > 1e-8:
                     active_indices.append(b * G + k)
@@ -1431,12 +1468,13 @@ def train_drgrpo_arm(
         # 3. Compute per-token weights w_it (strictly charging tagger time inside wall_budget_sec!)
         weights_by_i: dict[int, torch.Tensor] = {}
 
-        def _is_pf_gated(idx_rollout: int) -> bool:
-            return bool(gate_parse_fail and vers_list[idx_rollout].get("parse_fail", False))
-
-        if arm_name == "uniform":
+        if arm_name in {"uniform", "reread_shaping", "reread_shaping_bounded"}:
             for i in active_indices:
                 weights_by_i[i] = torch.ones(len(comp_ids_list[i]), device=device, dtype=torch.float32)
+
+        elif arm_name == "surprisal_reweight":
+            # Populated right after exact old_lps snapshot below (zero extra forward pass)
+            pass
 
         elif arm_name == "value_span_only":
             t_tag0 = time.perf_counter()
@@ -1500,13 +1538,8 @@ def train_drgrpo_arm(
                 tagger_time_sec += time.perf_counter() - t_tag0
                 total_tagged_rollouts += len(to_tag)
 
-        for i in active_indices:
-            if advs[i] < 0.0 and weights_by_i[i].numel() > 1:
-                w_std_neg_list.append(float(weights_by_i[i].std(unbiased=False).item()))
-
         act_pids = [pid_cache[exp_idxs[i]] for i in active_indices]
         act_cids = [comp_ids_list[i] for i in active_indices]
-        act_a = [(advs[i] * weights_by_i[i]).detach() for i in active_indices]
 
         # 4. Snapshot exact old log-probs under pi_{theta_old} (and exact pi_0 if kl_beta > 0)
         model.eval()
@@ -1526,6 +1559,23 @@ def train_drgrpo_arm(
                             model, act_pids, act_cids, pad_id, temperature, device, micro_batch=micro_batch_lp
                         )
                     ]
+
+        if arm_name == "surprisal_reweight":
+            for idx_loc, i in enumerate(active_indices):
+                if advs[i] < 0.0 and not _is_pf_gated(i):
+                    # Parameter-free monotonic surprisal score q_it = 1 - pi_old(y_it | .) in [0, 1]
+                    q_t = (1.0 - torch.exp(old_lps[idx_loc].clamp(max=0.0))).float()
+                    weights_by_i[i] = centered_weights(q_t)
+                else:
+                    if advs[i] < 0.0 and _is_pf_gated(i):
+                        n_parse_fail_gated += 1
+                    weights_by_i[i] = torch.ones(len(comp_ids_list[i]), device=device, dtype=torch.float32)
+
+        for i in active_indices:
+            if advs[i] < 0.0 and weights_by_i[i].numel() > 1:
+                w_std_neg_list.append(float(weights_by_i[i].std(unbiased=False).item()))
+
+        act_a = [(advs[i] * weights_by_i[i]).detach() for i in active_indices]
 
         # 5. True 2-epoch PPO-Clipped Dr.GRPO update (+ optional Schulman k3 KL penalty to pi_0)
         denom = float(prompts_per_step * G * max_new_tokens)

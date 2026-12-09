@@ -1,0 +1,286 @@
+{
+  "qwen15b_toollog_test503_base": {
+    "n_rollouts": 400,
+    "n_prompts": 400,
+    "all_fact_acc": 0.11,
+    "req_fact_recall": 0.1755,
+    "parse_fail_rate": 0.75,
+    "commission_rate": 0.14,
+    "omission_rate": 0.14,
+    "pure_omission_rate": 0.0,
+    "missing_key_omission_rate": 0.0025,
+    "mean_len_tokens": 55.96,
+    "truncation_rate": 0.0675,
+    "per_domain": {
+      "freight_dispatch": {
+        "n": 100,
+        "all_fact_acc": 0.22,
+        "req_fact_recall": 0.462,
+        "parse_fail_rate": 0.27,
+        "commission_rate": 0.51,
+        "pure_omission_rate": 0.0
+      },
+      "genomics_queue": {
+        "n": 100,
+        "all_fact_acc": 0.22,
+        "req_fact_recall": 0.24,
+        "parse_fail_rate": 0.73,
+        "commission_rate": 0.05,
+        "pure_omission_rate": 0.0
+      },
+      "grid_substation": {
+        "n": 100,
+        "all_fact_acc": 0.0,
+        "req_fact_recall": 0.0,
+        "parse_fail_rate": 1.0,
+        "commission_rate": 0.0,
+        "pure_omission_rate": 0.0
+      },
+      "sat_downlink": {
+        "n": 100,
+        "all_fact_acc": 0.0,
+        "req_fact_recall": 0.0,
+        "parse_fail_rate": 1.0,
+        "commission_rate": 0.0,
+        "pure_omission_rate": 0.0
+      }
+    }
+  },
+  "qwen15b_realfc_test_base": {
+    "n_rollouts": 257,
+    "n_prompts": 257,
+    "all_fact_acc": 0.04669,
+    "req_fact_recall": 0.24497,
+    "parse_fail_rate": 0.38911,
+    "commission_rate": 0.56031,
+    "omission_rate": 0.56031,
+    "pure_omission_rate": 0.00389,
+    "missing_key_omission_rate": 0.42802,
+    "mean_len_tokens": 75.75,
+    "truncation_rate": 0.11284,
+    "per_domain": {
+      "func_calling_singleturn": {
+        "n": 172,
+        "all_fact_acc": 0.0465,
+        "req_fact_recall": 0.1682,
+        "parse_fail_rate": 0.5698,
+        "commission_rate": 0.3837,
+        "pure_omission_rate": 0.0
+      },
+      "glaive_func_calling": {
+        "n": 85,
+        "all_fact_acc": 0.0471,
+        "req_fact_recall": 0.4004,
+        "parse_fail_rate": 0.0235,
+        "commission_rate": 0.9176,
+        "pure_omission_rate": 0.0118
+      }
+    }
+  },
+  "qwen7b_toollog_n4_dev_greedy": {
+    "n_rollouts": 100,
+    "n_prompts": 100,
+    "all_fact_acc": 0.8,
+    "req_fact_recall": 0.912,
+    "parse_fail_rate": 0.01,
+    "commission_rate": 0.19,
+    "omission_rate": 0.19,
+    "pure_omission_rate": 0.0,
+    "missing_key_omission_rate": 0.02,
+    "mean_len_tokens": 34.84,
+    "truncation_rate": 0.0,
+    "per_domain": {
+      "cdn_edge_check": {
+        "n": 25,
+        "all_fact_acc": 0.72,
+        "req_fact_recall": 0.872,
+        "parse_fail_rate": 0.0,
+        "commission_rate": 0.28,
+        "pure_omission_rate": 0.0
+      },
+      "cluster_incident": {
+        "n": 25,
+        "all_fact_acc": 0.88,
+        "req_fact_recall": 0.904,
+        "parse_fail_rate": 0.04,
+        "commission_rate": 0.08,
+        "pure_omission_rate": 0.0
+      },
+      "ml_training_job": {
+        "n": 25,
+        "all_fact_acc": 0.88,
+        "req_fact_recall": 0.976,
+        "parse_fail_rate": 0.0,
+        "commission_rate": 0.12,
+        "pure_omission_rate": 0.0
+      },
+      "payment_settlement": {
+        "n": 25,
+        "all_fact_acc": 0.72,
+        "req_fact_recall": 0.896,
+        "parse_fail_rate": 0.0,
+        "commission_rate": 0.28,
+        "pure_omission_rate": 0.0
+      }
+    }
+  },
+  "qwen7b_toollog_n4_dev_stoch": {
+    "G": 4,
+    "mixed_groups": 11,
+    "all_pass_groups": 41,
+    "all_fail_groups": 8,
+    "mixed_group_rate": 0.18333,
+    "n_mixed_failed_rollouts": 20,
+    "n_qualifying_commission": 18,
+    "qualifying_commission_rate": 0.9,
+    "n_qualifying_known_val": 9,
+    "qualifying_known_val_rate": 0.45
+  },
+  "qwen7b_toollog_n6_dev_greedy": {
+    "n_rollouts": 80,
+    "n_prompts": 80,
+    "all_fact_acc": 0.7375,
+    "req_fact_recall": 0.905,
+    "parse_fail_rate": 0.0125,
+    "commission_rate": 0.25,
+    "omission_rate": 0.25,
+    "pure_omission_rate": 0.0,
+    "missing_key_omission_rate": 0.075,
+    "mean_len_tokens": 34.91,
+    "truncation_rate": 0.0,
+    "per_domain": {
+      "cdn_edge_check": {
+        "n": 20,
+        "all_fact_acc": 0.55,
+        "req_fact_recall": 0.79,
+        "parse_fail_rate": 0.0,
+        "commission_rate": 0.45,
+        "pure_omission_rate": 0.0
+      },
+      "cluster_incident": {
+        "n": 20,
+        "all_fact_acc": 0.9,
+        "req_fact_recall": 0.98,
+        "parse_fail_rate": 0.0,
+        "commission_rate": 0.1,
+        "pure_omission_rate": 0.0
+      },
+      "ml_training_job": {
+        "n": 20,
+        "all_fact_acc": 0.7,
+        "req_fact_recall": 0.93,
+        "parse_fail_rate": 0.0,
+        "commission_rate": 0.3,
+        "pure_omission_rate": 0.0
+      },
+      "payment_settlement": {
+        "n": 20,
+        "all_fact_acc": 0.8,
+        "req_fact_recall": 0.92,
+        "parse_fail_rate": 0.05,
+        "commission_rate": 0.15,
+        "pure_omission_rate": 0.0
+      }
+    }
+  },
+  "qwen7b_toollog_n6_dev_stoch": {
+    "G": 4,
+    "mixed_groups": 15,
+    "all_pass_groups": 32,
+    "all_fail_groups": 13,
+    "mixed_group_rate": 0.25,
+    "n_mixed_failed_rollouts": 29,
+    "n_qualifying_commission": 26,
+    "qualifying_commission_rate": 0.89655,
+    "n_qualifying_known_val": 22,
+    "qualifying_known_val_rate": 0.75862
+  },
+  "qwen7b_realfc_test_greedy": {
+    "n_rollouts": 257,
+    "n_prompts": 257,
+    "all_fact_acc": 0.03113,
+    "req_fact_recall": 0.20949,
+    "parse_fail_rate": 0.38911,
+    "commission_rate": 0.57977,
+    "omission_rate": 0.56031,
+    "pure_omission_rate": 0.0,
+    "missing_key_omission_rate": 0.46693,
+    "mean_len_tokens": 80.74,
+    "truncation_rate": 0.13619,
+    "per_domain": {
+      "func_calling_singleturn": {
+        "n": 172,
+        "all_fact_acc": 0.0349,
+        "req_fact_recall": 0.1744,
+        "parse_fail_rate": 0.4826,
+        "commission_rate": 0.4826,
+        "pure_omission_rate": 0.0
+      },
+      "glaive_func_calling": {
+        "n": 85,
+        "all_fact_acc": 0.0235,
+        "req_fact_recall": 0.2804,
+        "parse_fail_rate": 0.2,
+        "commission_rate": 0.7765,
+        "pure_omission_rate": 0.0
+      }
+    }
+  },
+  "qwen7b_realfc_dev_stoch": {
+    "G": 4,
+    "mixed_groups": 7,
+    "all_pass_groups": 0,
+    "all_fail_groups": 53,
+    "mixed_group_rate": 0.11667,
+    "n_mixed_failed_rollouts": 16,
+    "n_qualifying_commission": 11,
+    "qualifying_commission_rate": 0.6875,
+    "n_qualifying_known_val": 9,
+    "qualifying_known_val_rate": 0.5625
+  },
+  "qwen7b_cross_tagger15_n4": {
+    "n_qual": 18,
+    "auroc": {
+      "mean": 0.96001,
+      "ci95": [
+        0.93677,
+        0.98214
+      ],
+      "n_rollouts": 18,
+      "n_prompts": 10
+    },
+    "delta_auroc": {
+      "mean": 0.47338,
+      "ci95": [
+        0.44942,
+        0.49601
+      ],
+      "n_rollouts": 18,
+      "n_prompts": 10
+    },
+    "known_val_auroc": 0.99722
+  },
+  "qwen7b_cross_tagger15_n6": {
+    "n_qual": 26,
+    "auroc": {
+      "mean": 0.94699,
+      "ci95": [
+        0.91208,
+        0.97245
+      ],
+      "n_rollouts": 26,
+      "n_prompts": 14
+    },
+    "delta_auroc": {
+      "mean": 0.46058,
+      "ci95": [
+        0.4245,
+        0.48705
+      ],
+      "n_rollouts": 26,
+      "n_prompts": 14
+    },
+    "known_val_auroc": 0.93958
+  },
+  "peak_vram_7b_plus_15b_gb": 18.5
+}
