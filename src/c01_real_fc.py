@@ -15,6 +15,7 @@ Features:
 """
 from __future__ import annotations
 
+import ast
 import json
 import random
 import re
@@ -298,18 +299,77 @@ def parse_and_verify_fc(response_text: str, item: dict[str, Any]) -> dict[str, A
     }
 
 
+REAL_FC_SCHEMA_VERSION = "v2_nonempty_tools"
+
+
+def _extract_nonempty_tools_block(sys_msg: str) -> tuple[str, dict[str, set[str]]]:
+    """Extract the non-empty `<tools>...</tools>` schema block from a Hermes system prompt,
+    skipping empty boilerplate `<tools></tools>` mentions in instructions.
+
+    Returns `(tools_txt, fn_to_arg_keys)` where `fn_to_arg_keys` maps lowercased tool names
+    to their declared JSON-schema parameter names.
+    """
+    candidates = [m.strip() for m in re.findall(r"<tools>(.*?)</tools>", sys_msg, re.DOTALL) if m.strip()]
+    if not candidates:
+        return "", {}
+    tools_txt = max(candidates, key=len)
+
+    parsed_objs: list[Any] = []
+    try:
+        obj = json.loads(tools_txt)
+        parsed_objs = obj if isinstance(obj, list) else [obj]
+    except Exception:
+        # Handle newline-delimited JSON objects or Python-literal dicts
+        for line in tools_txt.splitlines():
+            s = line.strip().rstrip(",")
+            if not s or not s.startswith("{"):
+                continue
+            try:
+                parsed_objs.append(json.loads(s))
+            except Exception:
+                try:
+                    lit = ast.literal_eval(s)
+                    if isinstance(lit, dict):
+                        parsed_objs.append(lit)
+                except Exception:
+                    pass
+
+    fn_to_args: dict[str, set[str]] = {}
+    for entry in parsed_objs:
+        if not isinstance(entry, dict):
+            continue
+        fn_obj = entry.get("function") if isinstance(entry.get("function"), dict) else entry
+        name = fn_obj.get("name")
+        if not isinstance(name, str) or not name.strip():
+            continue
+        params = fn_obj.get("parameters") if isinstance(fn_obj.get("parameters"), dict) else {}
+        props = params.get("properties") if isinstance(params.get("properties"), dict) else {}
+        fn_to_args[name.strip().lower()] = {str(k) for k in props.keys()}
+    return tools_txt, fn_to_args
+
+
 def load_real_fc_splits(
     seed: int = 2026,
-    max_prompt_chars: int = 2600,
+    max_prompt_chars: int = 4200,
     min_args: int = 2,
     cache_path: str | Path | None = None,
+    allow_legacy_cache: bool = False,
 ) -> dict[str, list[dict[str, Any]]]:
     """Load `NousResearch/hermes-function-calling-v1` (`func_calling_singleturn` + `glaive_func_calling`),
-    filter to clean verifiable multi-argument calls (`>= min_args` total arguments), and partition by
-    connected components of API function names into strictly disjoint splits:
+    filter to clean verifiable multi-argument calls (`>= min_args` total arguments) with verified non-empty
+    tool schemas containing every gold function and argument key, and partition by connected components
+    of API function names into strictly disjoint splits:
       `tagger_fit`, `rl_train`, `rl_dev`, `rl_test`."""
     if cache_path is not None and Path(cache_path).exists():
-        return json.loads(Path(cache_path).read_text(encoding="utf-8"))
+        cached = json.loads(Path(cache_path).read_text(encoding="utf-8"))
+        if cached.get("_schema_version") == REAL_FC_SCHEMA_VERSION:
+            return cached
+        if allow_legacy_cache:
+            return cached
+        raise ValueError(
+            f"Stale real_fc cache at {cache_path} (expected _schema_version={REAL_FC_SCHEMA_VERSION!r}). "
+            "Rebuild with a fresh cache_path or pass allow_legacy_cache=True to inspect archived schema-omitted prompts."
+        )
 
     from datasets import load_dataset
 
@@ -344,9 +404,22 @@ def load_real_fc_splits(
             if n_args < min_args or n_args > 10 or len(gold_calls) > 3:
                 continue
 
-            # Extract <tools>...</tools> block cleanly to build concise, unambiguous single-turn prompt
-            m_tools = re.search(r"<tools>(.*?)</tools>", sys_msg, re.DOTALL)
-            tools_txt = m_tools.group(1).strip() if m_tools else sys_msg.strip()
+            tools_txt, fn_to_args = _extract_nonempty_tools_block(sys_msg)
+            if not tools_txt or not fn_to_args:
+                continue
+            # Require every gold function name and gold argument key to appear in supplied schemas
+            schema_ok = True
+            for gc in gold_calls:
+                gname = gc["name"].lower()
+                if gname not in fn_to_args:
+                    schema_ok = False
+                    break
+                if not set(gc["arguments"].keys()).issubset(fn_to_args[gname]):
+                    schema_ok = False
+                    break
+            if not schema_ok:
+                continue
+
             user_prompt = (
                 "You are a function calling assistant. Use ONLY the provided tool schemas and user request.\n"
                 "Do not invent or guess any argument values not grounded in the request.\n"
@@ -437,7 +510,8 @@ def load_real_fc_splits(
 
     if cache_path is not None:
         Path(cache_path).parent.mkdir(parents=True, exist_ok=True)
-        Path(cache_path).write_text(json.dumps(buckets, ensure_ascii=False), encoding="utf-8")
+        payload = {"_schema_version": REAL_FC_SCHEMA_VERSION, **buckets}
+        Path(cache_path).write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
 
     return buckets
 

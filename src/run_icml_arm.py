@@ -63,7 +63,7 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def load_benchmark(benchmark: str, n_entries: int, test_seed: int, fc_cache: str):
+def load_benchmark(benchmark: str, n_entries: int, test_seed: int, fc_cache: str, allow_legacy_cache: bool = False):
     if benchmark == "toollog":
         verify_disjointness()
         return {
@@ -75,7 +75,7 @@ def load_benchmark(benchmark: str, n_entries: int, test_seed: int, fc_cache: str
             "max_new_tokens": 128,
         }
     elif benchmark == "real_fc":
-        splits = load_real_fc_splits(seed=2026, cache_path=fc_cache)
+        splits = load_real_fc_splits(seed=2026, cache_path=fc_cache, allow_legacy_cache=allow_legacy_cache)
         return {
             "tagger_fit": splits["tagger_fit"][:400],
             "rl_train": splits["rl_train"][:800],
@@ -106,7 +106,7 @@ def cmd_prep(args: argparse.Namespace) -> None:
     and save frozen shared probe batch on `rl_train`."""
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     base_dtype = select_base_dtype(device)
-    bm = load_benchmark(args.benchmark, args.n_entries, args.test_seed, args.fc_cache)
+    bm = load_benchmark(args.benchmark, args.n_entries, args.test_seed, args.fc_cache, allow_legacy_cache=args.allow_legacy_cache)
     verify_fn = bm["verify_fn"]
     max_new = bm["max_new_tokens"]
 
@@ -251,7 +251,7 @@ def cmd_run(args: argparse.Namespace) -> None:
     gpu_name = torch.cuda.get_device_name(device) if device.type == "cuda" else "cpu"
     vram_gb = (torch.cuda.get_device_properties(device).total_memory / (1024**3)) if device.type == "cuda" else 0.0
 
-    bm = load_benchmark(args.benchmark, args.n_entries, args.test_seed, args.fc_cache)
+    bm = load_benchmark(args.benchmark, args.n_entries, args.test_seed, args.fc_cache, allow_legacy_cache=args.allow_legacy_cache)
     verify_fn = bm["verify_fn"]
     max_new = bm["max_new_tokens"]
 
@@ -403,6 +403,7 @@ def main() -> None:
     p_prep.add_argument("--n-entries", type=int, default=4)
     p_prep.add_argument("--test-seed", type=int, default=503)
     p_prep.add_argument("--fc-cache", default="/content/c01_work/real_fc_splits.json")
+    p_prep.add_argument("--allow-legacy-cache", action="store_true")
     p_prep.add_argument("--tagger-ckpt", required=True)
     p_prep.add_argument("--probe-file", required=True)
     p_prep.add_argument("--out-report", required=True)
@@ -418,6 +419,7 @@ def main() -> None:
     p_run.add_argument("--n-entries", type=int, default=4)
     p_run.add_argument("--test-seed", type=int, default=503)
     p_run.add_argument("--fc-cache", default="/content/c01_work/real_fc_splits.json")
+    p_run.add_argument("--allow-legacy-cache", action="store_true")
     p_run.add_argument("--tagger-ckpt", required=True)
     p_run.add_argument("--probe-file", required=True)
     p_run.add_argument("--out-dir", required=True)

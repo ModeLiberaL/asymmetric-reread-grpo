@@ -137,6 +137,8 @@ def main() -> None:
         micro_batch_lp=mb_lp,
         micro_batch_tag=mb_tag,
         shared_probe_batch=shared_probe_batch,
+        kl_beta=0.0,
+        gate_parse_fail=False,
     )
 
     test_eval = evaluate_policy(

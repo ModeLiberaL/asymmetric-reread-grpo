@@ -64,7 +64,7 @@ def main() -> None:
         items = generate_split_items("rl_test", n=400, seed=args.test_seed, n_entries=args.n_entries)
         verify_fn = parse_and_verify
     else:
-        splits = load_real_fc_splits(seed=2026, cache_path=(args.fc_cache or None))
+        splits = load_real_fc_splits(seed=2026, cache_path=(args.fc_cache or None), allow_legacy_cache=True)
         items = splits["rl_test"][:400]
         verify_fn = parse_and_verify_fc
 
